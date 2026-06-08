@@ -79,9 +79,30 @@ const getUnreadCount = async (userId) => {
   return count;
 };
 
+/**
+ * Supprime une notification (doit appartenir à l'utilisateur)
+ */
+const deleteNotification = async (notificationId, userId) => {
+  const notification = await prisma.notification.findUnique({
+    where: { id: notificationId },
+    select: { id: true, userId: true },
+  });
+
+  if (!notification) {
+    throw new Error('Notification non trouvée');
+  }
+
+  if (notification.userId !== userId) {
+    throw new Error('Non autorisé');
+  }
+
+  await prisma.notification.delete({ where: { id: notificationId } });
+};
+
 module.exports = {
   getUserNotifications,
   markAsRead,
   markAllAsRead,
   getUnreadCount,
+  deleteNotification,
 };

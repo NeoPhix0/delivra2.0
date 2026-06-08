@@ -1,12 +1,8 @@
 /**
- * UNIFIED AUTH CONTEXT - Uses unified AuthService
+ * AUTH CONTEXT - Real backend authentication via delivra-shared
  */
-import React, { createContext, useContext, useState, useCallback } from 'react';
-import { createAuthService } from '../services/unifiedAuthService';
-import { WebStorageAdapter } from '../services/webStorageAdapter';
-
-const storageAdapter = new WebStorageAdapter();
-const authService = createAuthService(null, storageAdapter);
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { authService, storageAdapter } from '../services/apiClient';
 
 const AuthContext = createContext(null);
 
@@ -16,34 +12,52 @@ export const AuthProvider = ({ children }) => {
     user: null,
     token: null,
     role: null,
-    loading: false,
+    loading: true,
   });
 
+  // Restore auth state from localStorage on mount
+  useEffect(() => {
+    const restoreSession = async () => {
+      try {
+        const user = await storageAdapter.getUser();
+        const token = await storageAdapter.getToken();
+        if (user && token) {
+          setAuth({
+            isAuthenticated: true,
+            user,
+            token,
+            role: (user.role || '').toLowerCase(),
+            loading: false,
+          });
+        } else {
+          setAuth(prev => ({ ...prev, loading: false }));
+        }
+      } catch {
+        setAuth(prev => ({ ...prev, loading: false }));
+      }
+    };
+    restoreSession();
+  }, []);
+
   const login = useCallback(async (email, password) => {
-    try {
-      const response = await authService.login({ email, password });
-      setAuth({
-        isAuthenticated: true,
-        user: response.user,
-        token: response.token,
-        role: response.user?.role || null,
-        loading: false,
-      });
-      return response;
-    } catch (error) {
-      throw error;
-    }
+    const response = await authService.login(email, password);
+    const normalizedRole = (response.user?.role || '').toLowerCase();
+    setAuth({
+      isAuthenticated: true,
+      user: response.user,
+      token: response.token,
+      role: normalizedRole,
+      loading: false,
+    });
+    return response;
   }, []);
 
   const logout = useCallback(async () => {
-    await authService.logout();
-    setAuth({
-      isAuthenticated: false,
-      user: null,
-      token: null,
-      role: null,
-      loading: false,
-    });
+    try {
+      await authService.logout();
+    } catch (_) {}
+    await storageAdapter.clearAuth();
+    setAuth({ isAuthenticated: false, user: null, token: null, role: null, loading: false });
   }, []);
 
   return (

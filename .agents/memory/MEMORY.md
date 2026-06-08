@@ -1,0 +1,3 @@
+- [Delivra axios interop fix](delivra-axios-interop.md) — delivra-shared baseApi.js must use `_axiosLib.default || _axiosLib` to work in both Node and webpack.
+- [Delivra role normalization](delivra-role-normalization.md) — backend returns uppercase roles (CLIENT/DRIVER/ADMIN), frontend AuthGuard expects lowercase; normalize in setUser and AuthContext.
+- [Delivra ID type fix](delivra-id-type.md) — all Prisma IDs are Int; URL params are strings; always parseInt() with isNaN guard in every controller.

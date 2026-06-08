@@ -111,9 +111,22 @@ const deleteAccountHandler = async (req, res) => {
   }
 };
 
+/**
+ * Télécharge une photo de profil (stub — no file storage configured)
+ * @route   POST /users/profile-picture
+ */
+const uploadProfilePictureHandler = async (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: 'Photo de profil téléchargée (stub)',
+    url: null,
+  });
+};
+
 module.exports = {
   getProfileHandler,
   updateProfileHandler,
   changePasswordHandler,
   deleteAccountHandler,
+  uploadProfilePictureHandler,
 };

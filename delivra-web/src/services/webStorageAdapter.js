@@ -1,12 +1,9 @@
 /**
  * WEB STORAGE ADAPTER - localStorage wrapper for web
- * TODO: Remplacer par nouvelle implémentation avec nouvelle API backend
+ * Compatible with delivra-shared's storage interface
  */
 
 export class WebStorageAdapter {
-  /**
-   * Adapter for localStorage (Web)
-   */
   async getToken() {
     return localStorage.getItem('authToken');
   }
@@ -38,19 +35,26 @@ export class WebStorageAdapter {
   }
 
   async getUser() {
-    const user = {
-      id: localStorage.getItem('userId'),
+    const userId = localStorage.getItem('userId');
+    if (!userId) return null;
+
+    const userName = localStorage.getItem('userName');
+    return {
+      id: userId,
       role: localStorage.getItem('userRole'),
-      full_name: localStorage.getItem('userName'),
+      fullName: userName,
+      full_name: userName,
       email: localStorage.getItem('userEmail'),
     };
-    return user.id ? user : null;
   }
 
   async setUser(user) {
-    localStorage.setItem('userId', user.id);
-    localStorage.setItem('userRole', user.role);
-    localStorage.setItem('userName', user.full_name || user.email?.split('@')[0] || '');
+    const role = (user.role || '').toLowerCase();
+    const name = user.fullName || user.full_name || user.email?.split('@')[0] || '';
+
+    localStorage.setItem('userId', String(user.id));
+    localStorage.setItem('userRole', role);
+    localStorage.setItem('userName', name);
     localStorage.setItem('userEmail', user.email || '');
     localStorage.setItem('isAuthenticated', 'true');
   }

@@ -245,6 +245,87 @@ const updateOrderStatus = async (orderId, status) => {
   return updated;
 };
 
+/**
+ * Récupère les transactions (livraisons livrées avec prix)
+ */
+const getTransactions = async (options = {}) => {
+  const { page = 1, limit = 20 } = options;
+  const safeLimit = Math.min(limit, 100);
+  const skip = (page - 1) * safeLimit;
+
+  const [transactions, total] = await prisma.$transaction([
+    prisma.delivery.findMany({
+      where: { status: 'DELIVERED', totalPrice: { not: null } },
+      skip,
+      take: safeLimit,
+      select: {
+        id: true,
+        trackingNumber: true,
+        totalPrice: true,
+        deliveryTime: true,
+        updatedAt: true,
+        client: { select: { id: true, fullName: true } },
+        driver: { select: { id: true, fullName: true } },
+      },
+      orderBy: { updatedAt: 'desc' },
+    }),
+    prisma.delivery.count({ where: { status: 'DELIVERED', totalPrice: { not: null } } }),
+  ]);
+
+  const totalRevenue = await prisma.delivery.aggregate({
+    where: { status: 'DELIVERED' },
+    _sum: { totalPrice: true },
+  });
+
+  return {
+    transactions,
+    pagination: { page, limit: safeLimit, total, totalPages: Math.ceil(total / safeLimit) },
+    totalRevenue: totalRevenue._sum.totalPrice || 0,
+  };
+};
+
+/**
+ * Récupère les statistiques système
+ */
+const getSystemStats = async () => {
+  const now = new Date();
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+  const [
+    totalUsers,
+    activeUsers,
+    totalDrivers,
+    onlineDrivers,
+    totalDeliveries,
+    deliveredThisMonth,
+    pendingDeliveries,
+    cancelledDeliveries,
+    revenueAgg,
+  ] = await Promise.all([
+    prisma.user.count(),
+    prisma.user.count({ where: { isActive: true } }),
+    prisma.user.count({ where: { role: 'DRIVER' } }),
+    prisma.driverProfile.count({ where: { isOnline: true } }),
+    prisma.delivery.count(),
+    prisma.delivery.count({ where: { status: 'DELIVERED', updatedAt: { gte: startOfMonth } } }),
+    prisma.delivery.count({ where: { status: 'PENDING' } }),
+    prisma.delivery.count({ where: { status: 'CANCELLED' } }),
+    prisma.delivery.aggregate({ where: { status: 'DELIVERED' }, _sum: { totalPrice: true } }),
+  ]);
+
+  return {
+    users: { total: totalUsers, active: activeUsers },
+    drivers: { total: totalDrivers, online: onlineDrivers },
+    deliveries: {
+      total: totalDeliveries,
+      delivered_this_month: deliveredThisMonth,
+      pending: pendingDeliveries,
+      cancelled: cancelledDeliveries,
+    },
+    revenue: revenueAgg._sum.totalPrice || 0,
+  };
+};
+
 module.exports = {
   getDashboard,
   getUsers,
@@ -253,4 +334,6 @@ module.exports = {
   deleteUser,
   getOrders,
   updateOrderStatus,
+  getTransactions,
+  getSystemStats,
 };

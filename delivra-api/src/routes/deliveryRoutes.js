@@ -12,6 +12,7 @@ const {
   updateDeliveryStatusHandler,
   cancelDeliveryHandler,
   assignDriverHandler,
+  getDeliveryHistoryHandler,
 } = require('../controllers/deliveryController');
 const { authenticate, authorize } = require('../middlewares/authMiddleware');
 const { validate } = require('../middlewares/validateMiddleware');
@@ -33,6 +34,14 @@ router.post('/', authenticate, authorize('CLIENT'), validate(createDeliverySchem
  * @access  Private (ADMIN, DRIVER, CLIENT)
  */
 router.get('/', authenticate, getAllDeliveriesHandler);
+
+/**
+ * @route   GET /deliveries/history
+ * @desc    Historique des livraisons terminées du client connecté
+ * @access  Private (CLIENT)
+ * NOTE: Must be declared BEFORE /:id to avoid Express matching 'history' as an ID param
+ */
+router.get('/history', authenticate, authorize('CLIENT'), getDeliveryHistoryHandler);
 
 /**
  * @route   GET /deliveries/:id

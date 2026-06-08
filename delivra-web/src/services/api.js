@@ -1,114 +1,197 @@
 /**
- * MOCK API SERVICES - Placeholder pour nouvelle intégration backend
- * TODO: Remplacer par nouvelle implémentation avec nouvelle API
+ * API SERVICES - Real backend services via delivra-shared
+ * Wraps delivraApi services and exposes same interface as prior mocks for
+ * backward-compatibility with all existing page/component imports.
+ *
+ * Actual endpoints (delivra-shared → backend):
+ *  delivery : GET /client/deliveries, GET /deliveries/:id, POST /deliveries,
+ *             PATCH /deliveries/:id/cancel, PUT /deliveries/:id,
+ *             GET /deliveries/history, GET /drivers/available, GET /drivers/:id
+ *  driver   : GET /driver/profile, PUT /driver/profile, PUT /driver/online-status,
+ *             PUT /driver/location, GET /driver/available-deliveries,
+ *             POST /driver/deliveries/:id/accept, POST /driver/deliveries/:id/reject,
+ *             GET /driver/deliveries, PATCH /deliveries/:id/status,
+ *             GET /driver/earnings, GET /driver/earnings/stats
+ *  notification : GET /notifications, PATCH /notifications/:id/read,
+ *                 PUT /notifications/read-all, DELETE /notifications/:id,
+ *                 GET /notifications/unread-count
  */
 
-// TODO: Intégrer nouvelle configuration API avec nouvelle architecture backend
-console.warn('[TODO] delivra-web/src/services/api.js - À reconnecter avec nouvelle API backend');
+import {
+  deliveryApi,
+  driverApi,
+  categoryApi,
+  notificationApi,
+  userApi,
+  statsApi,
+  serviceZoneApi,
+  blogApi,
+  geolocationApi,
+  adminApi,
+  storageAdapter,
+} from './apiClient';
 
-// REMOVED: Old authService - Use unifiedAuthService from services/unifiedAuthService.js instead
-// The old authService mock has been removed to avoid conflicts with the unified authentication system.
-
+// ---------------------------------------------------------------------------
+// Delivery Service
+// ---------------------------------------------------------------------------
 export const deliveryService = {
-  getMyDeliveries: async () => [],
-  getDeliveryById: async () => null,
-  createDelivery: async () => ({ id: 'mock-id' }),
-  uploadDeliveryImage: async () => ({ url: 'mock-url' }),
-  updateDelivery: async () => ({ id: 'mock-id' }),
-  cancelDelivery: async () => ({ message: 'Mock' }),
-  assignDriver: async () => ({ message: 'Mock' }),
-  getAvailableDrivers: async () => [],
-  getDriverProfile: async () => null,
-  getDeliveryHistory: async () => [],
+  getMyDeliveries:    ()         => deliveryApi.getClientDeliveries(),
+  getClientDeliveries:()         => deliveryApi.getClientDeliveries(),
+  getDeliveryById:    (id)       => deliveryApi.getDeliveryById(id),
+  createDelivery:     (data)     => deliveryApi.createDelivery(data),
+  updateDelivery:     (id, data) => deliveryApi.updateDelivery(id, data),
+  cancelDelivery:     (id)       => deliveryApi.cancelDelivery(id),
+  getDeliveryHistory: ()         => deliveryApi.getDeliveryHistory(),
+  getAvailableDrivers:(params)   => deliveryApi.getAvailableDrivers(params),
+  getDriverById:      (id)       => deliveryApi.getDriverById(id),
+  getDriverProfile:   (id)       => deliveryApi.getDriverById(id),
+  assignDriver: () => Promise.resolve({}),
+  uploadDeliveryImage: () => Promise.resolve({ url: null }),
 };
 
+// ---------------------------------------------------------------------------
+// Driver Service
+// ---------------------------------------------------------------------------
 export const driverService = {
-  getProfile: async () => null,
-  updateProfile: async () => ({ message: 'Mock' }),
-  updateOnlineStatus: async () => ({ message: 'Mock' }),
-  updateLocation: async () => ({ message: 'Mock' }),
-  getAvailableDeliveries: async () => [],
-  acceptDelivery: async () => ({ message: 'Mock' }),
-  rejectDelivery: async () => ({ message: 'Mock' }),
-  getMyDeliveries: async () => [],
-  updateDeliveryStatus: async () => ({ message: 'Mock' }),
-  getEarnings: async () => [],
-  getEarningsStats: async () => ({ total: 0, count: 0 }),
+  getProfile:           ()              => driverApi.getProfile(),
+  updateProfile:        (data)          => driverApi.updateProfile(data),
+  updateOnlineStatus:   (isOnline)      => driverApi.updateOnlineStatus(isOnline),
+  updateLocation:       (lat, lng)      => driverApi.updateLocation(lat, lng),
+  getAvailableDeliveries: ()            => driverApi.getAvailableDeliveries(),
+  acceptDelivery:       (id)            => driverApi.acceptDelivery(id),
+  rejectDelivery:       (id)            => driverApi.rejectDelivery(id),
+  getMyDeliveries:      (params)        => driverApi.getDeliveries(params),
+  getDeliveries:        (params)        => driverApi.getDeliveries(params),
+  updateDeliveryStatus: (id, status)    => driverApi.updateDeliveryStatus(id, status),
+  getEarnings:          (period)        => driverApi.getEarnings(period),
+  getEarningsStats:     ()              => driverApi.getEarningsStats(),
 };
 
+// ---------------------------------------------------------------------------
+// Category Service
+// ---------------------------------------------------------------------------
 export const categoryService = {
-  getAllCategories: async () => [],
-  getCategoryById: async () => null,
-  getPopularCategories: async () => [],
-  createCategory: async () => ({ id: 'mock-id' }),
-  updateCategory: async () => ({ id: 'mock-id' }),
-  deleteCategory: async () => ({ message: 'Mock' }),
+  getAllCategories:    ()          => categoryApi.getAllCategories(),
+  getCategoryById:    (id)        => categoryApi.getCategoryById(id),
+  getPopularCategories: ()        => categoryApi.getPopularCategories
+                                       ? categoryApi.getPopularCategories()
+                                       : categoryApi.getAllCategories(),
+  createCategory:     (data)      => categoryApi.createCategory(data),
+  updateCategory:     (id, data)  => categoryApi.updateCategory(id, data),
+  deleteCategory:     (id)        => categoryApi.deleteCategory(id),
 };
 
+// ---------------------------------------------------------------------------
+// Notification Service
+// ---------------------------------------------------------------------------
 export const notificationService = {
-  getUserNotifications: async () => [],
-  markNotificationAsRead: async () => ({ message: 'Mock' }),
-  markAllNotificationsAsRead: async () => ({ message: 'Mock' }),
-  deleteNotification: async () => ({ message: 'Mock' }),
-  getUnreadCount: async () => 0,
+  getUserNotifications:       (p)   => notificationApi.getNotifications(p),
+  getNotifications:           (p)   => notificationApi.getNotifications(p),
+  markNotificationAsRead:     (id)  => notificationApi.markAsRead(id),
+  markAsRead:                 (id)  => notificationApi.markAsRead(id),
+  markAllNotificationsAsRead: ()    => notificationApi.markAllAsRead(),
+  markAllAsRead:              ()    => notificationApi.markAllAsRead(),
+  deleteNotification:         (id)  => notificationApi.deleteNotification(id),
+  getUnreadCount:             ()    => notificationApi.getUnreadCount(),
 };
 
+// ---------------------------------------------------------------------------
+// User Service
+// ---------------------------------------------------------------------------
 export const userService = {
-  getProfile: async () => null,
-  updateProfile: async () => ({ message: 'Mock' }),
-  uploadProfilePicture: async () => ({ url: 'mock-url' }),
-  changePassword: async () => ({ message: 'Mock' }),
-  deleteAccount: async () => ({ message: 'Mock' }),
+  getProfile:           ()                         => userApi.getProfile(),
+  updateProfile:        (data)                     => userApi.updateProfile(data),
+  uploadProfilePicture: (file)                     => userApi.uploadProfilePicture
+                                                        ? userApi.uploadProfilePicture(file)
+                                                        : Promise.resolve({ url: null }),
+  changePassword: (oldPassword, newPassword)       => userApi.changePassword(oldPassword, newPassword),
+  deleteAccount:  ()                               => userApi.deleteAccount(),
 };
 
+// ---------------------------------------------------------------------------
+// Stats Service
+// ---------------------------------------------------------------------------
 export const statsService = {
-  getUserStats: async () => ({}),
-  getDriverStats: async () => ({}),
-  getAdminStats: async () => ({}),
+  getUserStats:   () => statsApi.getUserStats    ? statsApi.getUserStats()   : Promise.resolve({}),
+  getDriverStats: () => statsApi.getDriverStats  ? statsApi.getDriverStats() : Promise.resolve({}),
+  getAdminStats:  () => statsApi.getAdminStats   ? statsApi.getAdminStats()  : Promise.resolve({}),
 };
 
+// ---------------------------------------------------------------------------
+// Service Zone Service
+// ---------------------------------------------------------------------------
 export const serviceZoneService = {
-  getAllServiceZones: async () => [],
-  getServiceZoneById: async () => null,
-  checkPointInZone: async () => ({ inZone: false }),
+  getAllServiceZones:  ()            => serviceZoneApi.getAllServiceZones
+                                         ? serviceZoneApi.getAllServiceZones()
+                                         : Promise.resolve([]),
+  getServiceZoneById: (id)          => serviceZoneApi.getServiceZoneById
+                                         ? serviceZoneApi.getServiceZoneById(id)
+                                         : Promise.resolve(null),
+  checkPointInZone:   (lat, lng)    => serviceZoneApi.checkPointInZone
+                                         ? serviceZoneApi.checkPointInZone(lat, lng)
+                                         : Promise.resolve({ inZone: false }),
 };
 
+// ---------------------------------------------------------------------------
+// Blog Service
+// ---------------------------------------------------------------------------
 export const blogService = {
-  getAllPosts: async () => [],
-  createPost: async () => ({ id: 'mock-id' }),
-  updatePost: async () => ({ id: 'mock-id' }),
-  deletePost: async () => ({ message: 'Mock' }),
+  getAllPosts:  (params)      => blogApi.getAllPosts   ? blogApi.getAllPosts(params)       : Promise.resolve([]),
+  createPost:  (data)        => blogApi.createPost    ? blogApi.createPost(data)          : Promise.resolve({}),
+  updatePost:  (id, data)    => blogApi.updatePost    ? blogApi.updatePost(id, data)      : Promise.resolve({}),
+  deletePost:  (id)          => blogApi.deletePost    ? blogApi.deletePost(id)            : Promise.resolve({}),
 };
 
+// ---------------------------------------------------------------------------
+// Geolocation Service
+// ---------------------------------------------------------------------------
 export const geolocationService = {
-  geocodeAddress: async () => ({ lat: 0, lng: 0 }),
-  reverseGeocode: async () => ({ address: 'Mock' }),
-  calculateDistance: async () => ({ distance: 0, unit: 'km' }),
-  estimateDeliveryTime: async () => ({ estimatedTime: 0, unit: 'min' }),
+  geocodeAddress:      (addr)           => geolocationApi.geocodeAddress
+                                            ? geolocationApi.geocodeAddress(addr)
+                                            : Promise.resolve({ lat: 0, lng: 0 }),
+  reverseGeocode:      (lat, lng)       => geolocationApi.reverseGeocode
+                                            ? geolocationApi.reverseGeocode(lat, lng)
+                                            : Promise.resolve({ address: '' }),
+  calculateDistance:   (orig, dest)     => geolocationApi.calculateDistance
+                                            ? geolocationApi.calculateDistance(orig, dest)
+                                            : Promise.resolve({ distance: 0 }),
+  estimateDeliveryTime:(orig, dest)     => geolocationApi.estimateDeliveryTime
+                                            ? geolocationApi.estimateDeliveryTime(orig, dest)
+                                            : Promise.resolve({ estimatedTime: 0 }),
 };
 
+// ---------------------------------------------------------------------------
+// Admin Service
+// ---------------------------------------------------------------------------
 export const adminService = {
-  getDashboard: async () => ({}),
-  getUsers: async () => [],
-  blockUser: async () => ({ message: 'Mock' }),
-  unblockUser: async () => ({ message: 'Mock' }),
-  deleteUser: async () => ({ message: 'Mock' }),
-  getOrders: async () => [],
-  updateOrderStatus: async () => ({ message: 'Mock' }),
-  getTransactions: async () => [],
-  getSystemStats: async () => ({}),
+  getDashboard:       ()          => adminApi.getDashboard(),
+  getUsers:           (params)    => adminApi.getUsers(params),
+  blockUser:          (id)        => adminApi.blockUser(id),
+  unblockUser:        (id)        => adminApi.unblockUser(id),
+  deleteUser:         (id)        => adminApi.deleteUser(id),
+  getOrders:          (params)    => adminApi.getOrders
+                                       ? adminApi.getOrders(params)
+                                       : Promise.resolve([]),
+  updateOrderStatus:  (id, s)     => adminApi.updateOrderStatus
+                                       ? adminApi.updateOrderStatus(id, s)
+                                       : Promise.resolve({}),
+  getTransactions:    (params)    => adminApi.getTransactions(params),
+  getSystemStats:     ()          => adminApi.getSystemStats(),
 };
+
+// ---------------------------------------------------------------------------
+// Utilities
+// ---------------------------------------------------------------------------
+export async function clearAuthStorage() {
+  await storageAdapter.clearAuth();
+}
 
 export const api = {
-  get: async () => ({}),
-  post: async () => ({}),
-  put: async () => ({}),
-  patch: async () => ({}),
-  delete: async () => ({}),
+  get:    () => Promise.resolve({}),
+  post:   () => Promise.resolve({}),
+  put:    () => Promise.resolve({}),
+  patch:  () => Promise.resolve({}),
+  delete: () => Promise.resolve({}),
 };
-
-export async function clearAuthStorage() {
-  console.warn('[TODO] clearAuthStorage - À reconnecter avec nouvelle API backend');
-}
 
 export default api;

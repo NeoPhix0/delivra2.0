@@ -399,6 +399,42 @@ const cancelDelivery = async (deliveryId, userId) => {
   return updatedDelivery;
 };
 
+/**
+ * Récupère les livraisons d'un client connecté
+ */
+const getClientDeliveries = async (clientId, page = 1, limit = 20) => {
+  return getAllDeliveries({ clientId }, page, limit);
+};
+
+/**
+ * Récupère l'historique des livraisons terminées ou annulées d'un client
+ */
+const getDeliveryHistory = async (clientId, page = 1, limit = 20) => {
+  const safeLimit = Math.min(limit, 100);
+  const skip = (page - 1) * safeLimit;
+
+  const [deliveries, total] = await prisma.$transaction([
+    prisma.delivery.findMany({
+      where: {
+        clientId,
+        status: { in: ['DELIVERED', 'CANCELLED'] },
+      },
+      skip,
+      take: safeLimit,
+      include: {
+        client: { select: { id: true, email: true, fullName: true } },
+        driver: { select: { id: true, email: true, fullName: true, driverProfile: true } },
+      },
+      orderBy: { updatedAt: 'desc' },
+    }),
+    prisma.delivery.count({
+      where: { clientId, status: { in: ['DELIVERED', 'CANCELLED'] } },
+    }),
+  ]);
+
+  return { deliveries, total, page, limit: safeLimit, totalPages: Math.ceil(total / safeLimit) };
+};
+
 module.exports = {
   createDelivery,
   getAllDeliveries,
@@ -406,4 +442,6 @@ module.exports = {
   updateDeliveryStatus,
   assignDriverToDelivery,
   cancelDelivery,
+  getClientDeliveries,
+  getDeliveryHistory,
 };

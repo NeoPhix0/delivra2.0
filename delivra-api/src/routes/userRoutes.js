@@ -10,6 +10,7 @@ const {
   updateProfileHandler,
   changePasswordHandler,
   deleteAccountHandler,
+  uploadProfilePictureHandler,
 } = require('../controllers/userController');
 const { authenticate } = require('../middlewares/authMiddleware');
 const { validate } = require('../middlewares/validateMiddleware');
@@ -48,5 +49,12 @@ router.put('/change-password', validate(changePasswordSchema), changePasswordHan
  * @access  Private
  */
 router.delete('/account', deleteAccountHandler);
+
+/**
+ * @route   POST /users/profile-picture
+ * @desc    Télécharge une photo de profil
+ * @access  Private
+ */
+router.post('/profile-picture', uploadProfilePictureHandler);
 
 module.exports = router;

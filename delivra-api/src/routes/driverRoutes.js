@@ -15,6 +15,8 @@ const {
   getEarningsHandler,
   getEarningsStatsHandler,
   rejectDeliveryHandler,
+  getDriverProfileHandler,
+  updateDriverProfileHandler,
 } = require('../controllers/driverController');
 const { authenticate, authorize } = require('../middlewares/authMiddleware');
 const { validate } = require('../middlewares/validateMiddleware');
@@ -85,5 +87,19 @@ router.get('/earnings', getEarningsHandler);
  * @access  Private (DRIVER)
  */
 router.get('/earnings/stats', getEarningsStatsHandler);
+
+/**
+ * @route   GET /driver/profile
+ * @desc    Récupère le profil chauffeur de l'utilisateur connecté
+ * @access  Private (DRIVER)
+ */
+router.get('/profile', getDriverProfileHandler);
+
+/**
+ * @route   PUT /driver/profile
+ * @desc    Met à jour le profil chauffeur
+ * @access  Private (DRIVER)
+ */
+router.put('/profile', updateDriverProfileHandler);
 
 module.exports = router;

@@ -9,6 +9,7 @@ const {
   markAsRead,
   markAllAsRead,
   getUnreadCount,
+  deleteNotification,
 } = require('../services/notificationService');
 
 /**
@@ -105,9 +106,34 @@ const getUnreadCountHandler = async (req, res) => {
   }
 };
 
+/**
+ * Supprime une notification
+ * @route   DELETE /notifications/:id
+ */
+const deleteNotificationHandler = async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) return res.status(400).json({ message: 'ID invalide' });
+
+    await deleteNotification(id, req.user.userId);
+
+    res.status(200).json({ message: 'Notification supprimée' });
+  } catch (error) {
+    logger.error(error);
+    if (error.message === 'Notification non trouvée') {
+      return res.status(404).json({ message: 'Notification non trouvée' });
+    }
+    if (error.message === 'Non autorisé') {
+      return res.status(403).json({ message: 'Non autorisé' });
+    }
+    res.status(500).json({ message: 'Erreur lors de la suppression de la notification' });
+  }
+};
+
 module.exports = {
   getNotificationsHandler,
   markAsReadHandler,
   markAllAsReadHandler,
   getUnreadCountHandler,
+  deleteNotificationHandler,
 };

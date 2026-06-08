@@ -352,6 +352,64 @@ const rejectDelivery = async (deliveryId, driverId) => {
   return updatedDelivery;
 };
 
+/**
+ * Récupère le profil chauffeur de l'utilisateur connecté
+ */
+const getDriverProfile = async (driverId) => {
+  const profile = await prisma.driverProfile.findUnique({
+    where: { userId: driverId },
+    include: {
+      user: {
+        select: {
+          id: true,
+          email: true,
+          fullName: true,
+          phone: true,
+          avatar: true,
+          isActive: true,
+          createdAt: true,
+        },
+      },
+    },
+  });
+  return profile;
+};
+
+/**
+ * Met à jour le profil chauffeur
+ */
+const updateDriverProfile = async (driverId, data) => {
+  const existing = await prisma.driverProfile.findUnique({ where: { userId: driverId } });
+
+  if (!existing) {
+    const profile = await prisma.driverProfile.create({
+      data: {
+        userId: driverId,
+        vehicleType: data.vehicleType || 'MOTORCYCLE',
+        licenseNumber: data.licenseNumber || '',
+        isAvailable: data.isAvailable ?? false,
+        isOnline: data.isOnline ?? false,
+        experienceYears: data.experienceYears ?? 0,
+        languages: data.languages || [],
+      },
+    });
+    return profile;
+  }
+
+  const allowedFields = {};
+  if (data.vehicleType !== undefined) allowedFields.vehicleType = data.vehicleType;
+  if (data.licenseNumber !== undefined) allowedFields.licenseNumber = data.licenseNumber;
+  if (data.isAvailable !== undefined) allowedFields.isAvailable = data.isAvailable;
+  if (data.experienceYears !== undefined) allowedFields.experienceYears = data.experienceYears;
+  if (data.languages !== undefined) allowedFields.languages = data.languages;
+
+  const updated = await prisma.driverProfile.update({
+    where: { userId: driverId },
+    data: allowedFields,
+  });
+  return updated;
+};
+
 module.exports = {
   getAvailableDeliveries,
   acceptDelivery,
@@ -362,4 +420,6 @@ module.exports = {
   getDriverEarnings,
   getDriverEarningsStats,
   rejectDelivery,
+  getDriverProfile,
+  updateDriverProfile,
 };

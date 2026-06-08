@@ -12,6 +12,8 @@ const {
   deleteUser,
   getOrders,
   updateOrderStatus,
+  getTransactions,
+  getSystemStats,
 } = require('../services/adminService');
 
 /**
@@ -216,6 +218,39 @@ const updateOrderStatusHandler = async (req, res) => {
   }
 };
 
+/**
+ * Récupère les transactions
+ * @route   GET /admin/transactions
+ * @access  Private (ADMIN)
+ */
+const getTransactionsHandler = async (req, res) => {
+  try {
+    const { page, limit } = req.query;
+    const result = await getTransactions({ page: parseInt(page) || 1, limit: parseInt(limit) || 20 });
+
+    res.status(200).json({ success: true, data: result });
+  } catch (error) {
+    logger.error(error);
+    res.status(500).json({ success: false, message: 'Erreur lors de la récupération des transactions' });
+  }
+};
+
+/**
+ * Récupère les statistiques système
+ * @route   GET /admin/system-stats
+ * @access  Private (ADMIN)
+ */
+const getSystemStatsHandler = async (req, res) => {
+  try {
+    const stats = await getSystemStats();
+
+    res.status(200).json({ success: true, data: stats });
+  } catch (error) {
+    logger.error(error);
+    res.status(500).json({ success: false, message: 'Erreur lors de la récupération des statistiques système' });
+  }
+};
+
 module.exports = {
   getDashboardHandler,
   getUsersHandler,
@@ -224,4 +259,6 @@ module.exports = {
   deleteUserHandler,
   getOrdersHandler,
   updateOrderStatusHandler,
+  getTransactionsHandler,
+  getSystemStatsHandler,
 };

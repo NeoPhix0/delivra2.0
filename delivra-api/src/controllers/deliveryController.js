@@ -11,6 +11,8 @@ const {
   updateDeliveryStatus,
   assignDriverToDelivery,
   cancelDelivery,
+  getClientDeliveries,
+  getDeliveryHistory,
 } = require('../services/deliveryService');
 
 /**
@@ -100,7 +102,8 @@ const getAllDeliveriesHandler = async (req, res) => {
  */
 const getDeliveryByIdHandler = async (req, res) => {
   try {
-    const { id } = req.params;
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) return res.status(400).json({ message: 'ID invalide' });
 
     const delivery = await getDeliveryById(id);
 
@@ -141,7 +144,8 @@ const getDeliveryByIdHandler = async (req, res) => {
  */
 const updateDeliveryStatusHandler = async (req, res) => {
   try {
-    const { id } = req.params;
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) return res.status(400).json({ message: 'ID invalide' });
     const { status } = req.body;
 
     const delivery = await getDeliveryById(id);
@@ -190,25 +194,19 @@ const updateDeliveryStatusHandler = async (req, res) => {
  */
 const assignDriverHandler = async (req, res) => {
   try {
-    const { id } = req.params;
-    const { driverId } = req.body;
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) return res.status(400).json({ message: 'ID de livraison invalide' });
 
-    // Validation stricte du driverId
-    if (!driverId) {
+    const driverIdRaw = req.body.driverId;
+    const driverId = parseInt(driverIdRaw, 10);
+
+    if (!driverIdRaw || isNaN(driverId)) {
       return res.status(400).json({
-        message: 'L\'ID du chauffeur est requis',
+        message: 'L\'ID du chauffeur est requis et doit être un nombre',
       });
     }
 
-    if (typeof driverId !== 'string' || driverId.trim().length === 0) {
-      return res.status(400).json({
-        message: 'L\'ID du chauffeur doit être une chaîne non vide',
-      });
-    }
-
-    const normalizedDriverId = driverId.trim();
-
-    const updatedDelivery = await assignDriverToDelivery(id, normalizedDriverId);
+    const updatedDelivery = await assignDriverToDelivery(id, driverId);
 
     res.status(200).json({
       message: 'Chauffeur assigné avec succès',
@@ -250,7 +248,8 @@ const assignDriverHandler = async (req, res) => {
  */
 const cancelDeliveryHandler = async (req, res) => {
   try {
-    const { id } = req.params;
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) return res.status(400).json({ message: 'ID invalide' });
     const userId = req.user.userId;
 
     const delivery = await cancelDelivery(id, userId);
@@ -282,6 +281,58 @@ const cancelDeliveryHandler = async (req, res) => {
   }
 };
 
+/**
+ * Récupère les livraisons du client connecté
+ * @route   GET /client/deliveries
+ * @access  Private (CLIENT)
+ */
+const getClientDeliveriesHandler = async (req, res) => {
+  try {
+    const clientId = req.user.userId;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 20;
+
+    const result = await getClientDeliveries(clientId, page, limit);
+
+    res.status(200).json({
+      deliveries: result.deliveries,
+      total: result.total,
+      page: result.page,
+      totalPages: result.totalPages,
+      limit: result.limit,
+    });
+  } catch (error) {
+    console.error('Erreur getClientDeliveries:', error);
+    res.status(500).json({ message: 'Erreur lors de la récupération des livraisons' });
+  }
+};
+
+/**
+ * Récupère l'historique des livraisons du client connecté
+ * @route   GET /deliveries/history
+ * @access  Private (CLIENT)
+ */
+const getDeliveryHistoryHandler = async (req, res) => {
+  try {
+    const clientId = req.user.userId;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 20;
+
+    const result = await getDeliveryHistory(clientId, page, limit);
+
+    res.status(200).json({
+      deliveries: result.deliveries,
+      total: result.total,
+      page: result.page,
+      totalPages: result.totalPages,
+      limit: result.limit,
+    });
+  } catch (error) {
+    console.error('Erreur getDeliveryHistory:', error);
+    res.status(500).json({ message: 'Erreur lors de la récupération de l\'historique' });
+  }
+};
+
 module.exports = {
   createDeliveryHandler,
   getAllDeliveriesHandler,
@@ -289,4 +340,6 @@ module.exports = {
   updateDeliveryStatusHandler,
   cancelDeliveryHandler,
   assignDriverHandler,
+  getClientDeliveriesHandler,
+  getDeliveryHistoryHandler,
 };

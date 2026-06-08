@@ -10,6 +10,7 @@ const {
   markAsReadHandler,
   markAllAsReadHandler,
   getUnreadCountHandler,
+  deleteNotificationHandler,
 } = require('../controllers/notificationController');
 const { authenticate } = require('../middlewares/authMiddleware');
 
@@ -24,10 +25,12 @@ router.use(authenticate);
 
 /**
  * @route   PATCH /notifications/read-all
+ * @route   PUT /notifications/read-all  (alias for delivra-shared compatibility)
  * @desc    Marque toutes les notifications comme lues
  * @access  Private
  */
 router.patch('/read-all', markAllAsReadHandler);
+router.put('/read-all', markAllAsReadHandler);
 
 /**
  * @route   GET /notifications/unread-count
@@ -49,5 +52,12 @@ router.get('/', getNotificationsHandler);
  * @access  Private
  */
 router.patch('/:id/read', markAsReadHandler);
+
+/**
+ * @route   DELETE /notifications/:id
+ * @desc    Supprime une notification
+ * @access  Private
+ */
+router.delete('/:id', deleteNotificationHandler);
 
 module.exports = router;

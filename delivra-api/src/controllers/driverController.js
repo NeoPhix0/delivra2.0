@@ -14,6 +14,8 @@ const {
   getDriverEarnings,
   getDriverEarningsStats,
   rejectDelivery,
+  getDriverProfile,
+  updateDriverProfile,
 } = require('../services/driverService');
 
 /**
@@ -43,7 +45,8 @@ const getAvailableDeliveriesHandler = async (req, res) => {
  */
 const acceptDeliveryHandler = async (req, res) => {
   try {
-    const { id } = req.params;
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) return res.status(400).json({ success: false, message: 'ID invalide' });
     const driverId = req.user.userId;
 
     const delivery = await acceptDelivery(id, driverId);
@@ -86,7 +89,8 @@ const acceptDeliveryHandler = async (req, res) => {
  */
 const updateStatusHandler = async (req, res) => {
   try {
-    const { id } = req.params;
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) return res.status(400).json({ success: false, message: 'ID invalide' });
     const { status } = req.body;
     const driverId = req.user.userId;
 
@@ -290,7 +294,8 @@ const getEarningsStatsHandler = async (req, res) => {
  */
 const rejectDeliveryHandler = async (req, res) => {
   try {
-    const { id } = req.params;
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) return res.status(400).json({ success: false, message: 'ID invalide' });
     const driverId = req.user.userId;
 
     const delivery = await rejectDelivery(id, driverId);
@@ -327,6 +332,42 @@ const rejectDeliveryHandler = async (req, res) => {
   }
 };
 
+/**
+ * Récupère le profil chauffeur de l'utilisateur connecté
+ * @route   GET /driver/profile
+ */
+const getDriverProfileHandler = async (req, res) => {
+  try {
+    const driverId = req.user.userId;
+    const profile = await getDriverProfile(driverId);
+
+    if (!profile) {
+      return res.status(404).json({ success: false, message: 'Profil chauffeur non trouvé' });
+    }
+
+    res.status(200).json({ success: true, data: profile });
+  } catch (error) {
+    logger.error(error);
+    res.status(500).json({ success: false, message: 'Erreur lors de la récupération du profil chauffeur' });
+  }
+};
+
+/**
+ * Met à jour le profil chauffeur
+ * @route   PUT /driver/profile
+ */
+const updateDriverProfileHandler = async (req, res) => {
+  try {
+    const driverId = req.user.userId;
+    const profile = await updateDriverProfile(driverId, req.body);
+
+    res.status(200).json({ success: true, data: profile, message: 'Profil chauffeur mis à jour' });
+  } catch (error) {
+    logger.error(error);
+    res.status(500).json({ success: false, message: 'Erreur lors de la mise à jour du profil chauffeur' });
+  }
+};
+
 module.exports = {
   getAvailableDeliveriesHandler,
   acceptDeliveryHandler,
@@ -337,4 +378,6 @@ module.exports = {
   getEarningsHandler,
   getEarningsStatsHandler,
   rejectDeliveryHandler,
+  getDriverProfileHandler,
+  updateDriverProfileHandler,
 };

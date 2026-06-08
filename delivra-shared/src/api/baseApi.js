@@ -1,4 +1,5 @@
-const axios = require('axios');
+const _axiosLib = require('axios');
+const axios = _axiosLib.default || _axiosLib;
 
 const createApiInstance = (baseURL, storageAdapter) => {
   const instance = axios.create({

@@ -13,6 +13,8 @@ const {
   deleteUserHandler,
   getOrdersHandler,
   updateOrderStatusHandler,
+  getTransactionsHandler,
+  getSystemStatsHandler,
 } = require('../controllers/adminController');
 const { authenticate, authorize } = require('../middlewares/authMiddleware');
 
@@ -67,5 +69,19 @@ router.get('/orders', getOrdersHandler);
  * @access  Private (ADMIN)
  */
 router.put('/orders/:id/status', updateOrderStatusHandler);
+
+/**
+ * @route   GET /admin/transactions
+ * @desc    Liste des transactions (livraisons payées)
+ * @access  Private (ADMIN)
+ */
+router.get('/transactions', getTransactionsHandler);
+
+/**
+ * @route   GET /admin/system-stats
+ * @desc    Statistiques système globales
+ * @access  Private (ADMIN)
+ */
+router.get('/system-stats', getSystemStatsHandler);
 
 module.exports = router;
