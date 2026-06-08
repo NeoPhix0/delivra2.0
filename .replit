@@ -1,0 +1,73 @@
+modules = ["nodejs-20", "web"]
+[agent]
+expertMode = true
+stack = "BEST_EFFORT_FALLBACK"
+
+[nix]
+channel = "stable-25_05"
+
+[userenv]
+
+[userenv.shared]
+JWT_SECRET = "b07a63d86eb7edb60716772996d19315ced6045fe5d10dfcc33dac6a8682b2cac97d807a959a7461f129ccd49cff9a6bb7478629232573f92fdf422f48218275"
+JWT_REFRESH_SECRET = "976946b7c986e4474e3d9c6c75a01ce7503365e2882bc564b0106c83e48b655cd90f0ec9406ec8b212974f0ecbab8ec0a8b50d5a4a546b3ffa285330823e673d"
+JWT_EXPIRES_IN = "24h"
+JWT_REFRESH_EXPIRES_IN = "7d"
+NODE_ENV = "development"
+
+[workflows]
+runButton = "Project"
+
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Start application"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Backend API"
+
+[[workflows.workflow]]
+name = "Start application"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd delivra-web && npm start"
+waitForPort = 5000
+
+[workflows.workflow.metadata]
+outputType = "webview"
+
+[[workflows.workflow]]
+name = "Backend API"
+author = "agent"
+
+[workflows.workflow.metadata]
+outputType = "console"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd delivra-api && PORT=3001 npm run dev"
+waitForPort = 3001
+
+[[ports]]
+localPort = 3001
+externalPort = 3001
+
+[[ports]]
+localPort = 3002
+externalPort = 80
+
+[[ports]]
+localPort = 5000
+externalPort = 5000
+
+[deployment]
+deploymentTarget = "autoscale"
+run = ["bash", "-c", "cd delivra-api && PORT=3001 node server.js"]
+build = ["bash", "-c", "cd delivra-web && npm run build && cd ../delivra-api && npm install"]

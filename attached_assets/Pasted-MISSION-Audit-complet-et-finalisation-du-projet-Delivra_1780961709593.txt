@@ -1,0 +1,82 @@
+MISSION : Audit complet et finalisation du projet Delivra.
+
+Objectif :
+Analyser l'intégralité du dépôt GitHub, comprendre l'architecture existante et rendre le projet pleinement fonctionnel sans casser le code existant.
+
+Tâches :
+
+1. Analyse complète
+- Scanner tous les dossiers et fichiers.
+- Identifier l'architecture frontend, backend et mobile.
+- Générer un rapport détaillé des routes, services, modèles, contrôleurs et API existants.
+- Détecter les incohérences et les doublons.
+
+2. Audit API
+- Identifier toutes les requêtes API utilisées par :
+  - delivra-web
+  - delivra-mobile
+- Vérifier si chaque endpoint existe réellement dans le backend.
+- Produire une matrice :
+  Frontend Route -> API Call -> Backend Endpoint -> Status.
+
+3. Connexion Backend
+- Remplacer tous les mocks, fake data et données statiques.
+- Connecter les applications web et mobile aux vraies API.
+- Utiliser les services déjà présents dans le projet.
+- Respecter l'architecture existante.
+
+4. Création des endpoints manquants
+- Créer tous les endpoints absents détectés pendant l'audit.
+- Respecter les conventions de nommage existantes.
+- Respecter l'architecture actuelle :
+  routes/
+  controllers/
+  services/
+  models/
+  middlewares/
+
+5. Validation des données
+- Vérifier les schémas.
+- Corriger les incohérences de statuts, rôles et permissions.
+- Harmoniser les enums utilisés dans tout le projet.
+
+6. Authentification
+- Vérifier JWT.
+- Vérifier les middlewares.
+- Vérifier les rôles :
+  admin
+  client
+  livreur
+
+7. Tests
+- Démarrer backend.
+- Démarrer frontend.
+- Démarrer application mobile.
+- Tester chaque route.
+- Corriger automatiquement les erreurs détectées.
+- Continuer jusqu'à obtenir un build sans erreur.
+
+8. Refactoring
+- Supprimer le code mort.
+- Supprimer les imports inutilisés.
+- Corriger les warnings critiques.
+- Ne pas modifier le design UI sauf si nécessaire pour corriger un bug.
+
+9. Rapport final obligatoire
+Créer :
+FINAL_AUDIT.md
+
+Contenant :
+- endpoints créés
+- fichiers modifiés
+- bugs corrigés
+- routes connectées
+- tests effectués
+- limitations restantes
+
+Contraintes :
+- Ne jamais casser une fonctionnalité existante.
+- Respecter strictement l'architecture actuelle.
+- Réutiliser le code existant avant d'en créer un nouveau.
+- Ne jamais créer de duplication.
+- Corriger les erreurs jusqu'à obtenir un projet cohérent et exécutable.
