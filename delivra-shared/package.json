@@ -1,0 +1,24 @@
+{
+  "name": "delivra-shared",
+  "version": "1.0.0",
+  "description": "Shared API and utilities for Delivra web and mobile apps (MOCK - Placeholder pour nouvelle intégration backend)",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "jest"
+  },
+  "keywords": [
+    "delivery",
+    "api",
+    "shared",
+    "react-native",
+    "react"
+  ],
+  "author": "Delivra Team",
+  "license": "MIT",
+  "dependencies": {
+    "axios": "^1.17.0"
+  },
+  "devDependencies": {
+    "jest": "^29.0.0"
+  }
+}
