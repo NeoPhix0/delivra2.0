@@ -27,12 +27,21 @@ const ManageOrders = () => {
   ];
 
   const normalizeStatus = (s) => {
-    const map = { PENDING: 'pending', ASSIGNED: 'accepted', PICKED_UP: 'onTheWay', IN_TRANSIT: 'onTheWay', DELIVERED: 'delivered', CANCELLED: 'cancelled' };
+    const map = {
+      PENDING:    'pending',
+      ACCEPTED:   'accepted',
+      ASSIGNED:   'accepted',
+      PICKED_UP:  'onTheWay',
+      ON_THE_WAY: 'onTheWay',
+      IN_TRANSIT: 'onTheWay',
+      DELIVERED:  'delivered',
+      CANCELLED:  'cancelled',
+    };
     return map[s] || s?.toLowerCase() || 'pending';
   };
 
   const toBackendStatus = (s) => {
-    const map = { pending: 'PENDING', accepted: 'ASSIGNED', onTheWay: 'IN_TRANSIT', delivered: 'DELIVERED', cancelled: 'CANCELLED' };
+    const map = { pending: 'PENDING', accepted: 'ACCEPTED', onTheWay: 'ON_THE_WAY', delivered: 'DELIVERED', cancelled: 'CANCELLED' };
     return map[s] || s?.toUpperCase();
   };
 

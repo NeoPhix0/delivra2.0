@@ -68,24 +68,44 @@ const updateDeliveryHandler = async (req, res) => {
     const id = parseInt(req.params.id, 10);
     if (isNaN(id)) return res.status(400).json({ message: 'ID invalide' });
 
+    const role = req.user.role;
+    const userId = req.user.userId;
+
+    // DRIVER has no access to this general-update endpoint
+    if (role === 'DRIVER') {
+      return res.status(403).json({ message: 'Accès non autorisé' });
+    }
+
     const delivery = await getDeliveryById(id);
 
-    if (req.user.role === 'CLIENT' && delivery.clientId !== req.user.userId) {
+    // CLIENT can only update their own delivery
+    if (role === 'CLIENT' && delivery.clientId !== userId) {
       return res.status(403).json({ message: 'Accès non autorisé' });
     }
 
     const allowed = {};
-    const { rating, review, totalPrice, categoryId, notes } = req.body;
+    const { rating, review, totalPrice, categoryId, notes, status } = req.body;
 
-    if (req.user.role === 'CLIENT') {
-      if (rating != null)  allowed.rating = Number(rating);
-      if (review != null)  allowed.review = String(review);
-    } else {
+    if (role === 'CLIENT') {
+      // CLIENT: only rating and review on their own (delivered) orders
+      if (rating != null) allowed.rating = Number(rating);
+      if (review != null) allowed.review = String(review);
+      // CLIENT can cancel their own pending order via this endpoint too
+      if (status === 'CANCELLED') allowed.status = 'CANCELLED';
+    } else if (role === 'ADMIN') {
+      // ADMIN: full field access
       if (rating != null)     allowed.rating     = Number(rating);
       if (review != null)     allowed.review     = String(review);
       if (totalPrice != null) allowed.totalPrice = Number(totalPrice);
       if (categoryId != null) allowed.categoryId = Number(categoryId);
       if (notes != null)      allowed.notes      = String(notes);
+      const VALID_STATUSES = ['PENDING','ACCEPTED','PICKED_UP','ON_THE_WAY','DELIVERED','CANCELLED'];
+      if (status != null) {
+        if (!VALID_STATUSES.includes(status)) {
+          return res.status(400).json({ message: 'Statut invalide' });
+        }
+        allowed.status = status;
+      }
     }
 
     const updated = await updateDelivery(id, allowed);
