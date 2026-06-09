@@ -87,11 +87,13 @@ const updateDeliveryHandler = async (req, res) => {
     const { rating, review, totalPrice, categoryId, notes, status } = req.body;
 
     if (role === 'CLIENT') {
-      // CLIENT: only rating and review on their own (delivered) orders
+      // CLIENT: only rating and review, and only on their own DELIVERED orders
+      if (delivery.status !== 'DELIVERED') {
+        return res.status(400).json({ message: 'Vous ne pouvez noter qu\'une livraison terminée' });
+      }
       if (rating != null) allowed.rating = Number(rating);
       if (review != null) allowed.review = String(review);
-      // CLIENT can cancel their own pending order via this endpoint too
-      if (status === 'CANCELLED') allowed.status = 'CANCELLED';
+      // Client cancellations must use PATCH /deliveries/:id/cancel (enforces state machine)
     } else if (role === 'ADMIN') {
       // ADMIN: full field access
       if (rating != null)     allowed.rating     = Number(rating);
