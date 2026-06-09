@@ -37,7 +37,10 @@ const createDeliverySchema = z.object({
     .string()
     .max(1000, 'Les notes ne peuvent pas dépasser 1000 caractères')
     .optional(),
-});
+  categoryId: z.number().int().positive().optional(),
+  weight: z.number().positive().optional(),
+  totalPrice: z.number().nonnegative().optional(),
+}).passthrough();
 
 const updateStatusSchema = z.object({
   status: z.enum(

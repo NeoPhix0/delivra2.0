@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FaSearch, FaEnvelope, FaCalendarAlt, FaBan, FaEdit, FaCheck, FaTimes, FaPlus, FaUser, FaLock, FaUserTag } from 'react-icons/fa';
 import { showSuccess, showError } from '../../components/common/ToastNotifications';
@@ -7,6 +7,7 @@ import GlobalBackButton from '../../components/common/GlobalBackButton';
 import Card from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
+import { adminService } from '../../services/api';
 
 const roleBadgeVariant = (role) => {
   if (role === 'admin') return 'error';
@@ -30,22 +31,33 @@ const ManageUsers = () => {
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    setTimeout(() => {
-      setUsers([
-        { id: 1, name: 'Ahmed Benali', email: 'ahmed@delivra.com', role: 'driver', status: 'active', joined: '2024-01-15' },
-        { id: 2, name: 'Sara Bouzid', email: 'sara@delivra.com', role: 'client', status: 'active', joined: '2024-02-20' },
-        { id: 3, name: 'Karim Hadj', email: 'karim@delivra.com', role: 'driver', status: 'suspended', joined: '2024-03-10' },
-        { id: 4, name: 'Lila Ramdani', email: 'lila@delivra.com', role: 'client', status: 'active', joined: '2024-04-05' },
-        { id: 5, name: 'Mohamed Khelifi', email: 'mohamed@delivra.com', role: 'admin', status: 'active', joined: '2024-01-01' },
-      ]);
+  const fetchUsers = useCallback(async () => {
+    try {
+      setLoading(true);
+      const response = await adminService.getUsers({ limit: 100 });
+      const list = response?.data?.users || response?.users || response?.data || [];
+      const mapped = (Array.isArray(list) ? list : []).map(u => ({
+        id: u.id,
+        name: u.fullName || u.full_name || u.email || '—',
+        email: u.email || '—',
+        role: (u.role || 'CLIENT').toLowerCase(),
+        status: u.isBlocked ? 'suspended' : 'active',
+        joined: u.createdAt ? u.createdAt.slice(0, 10) : '—',
+      }));
+      setUsers(mapped);
+    } catch (err) {
+      console.error('Failed to load users:', err);
+      showError('Failed to load users');
+    } finally {
       setLoading(false);
-    }, 1000);
+    }
   }, []);
 
+  useEffect(() => { fetchUsers(); }, [fetchUsers]);
+
   const filteredUsers = users.filter(u =>
-    u.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    u.email.toLowerCase().includes(searchTerm.toLowerCase())
+    (u.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (u.email || '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const openModal = () => { setForm(EMPTY_FORM); setFormError(''); setShowModal(true); };
@@ -77,10 +89,23 @@ const ManageUsers = () => {
     }, 700);
   };
 
-  const toggleStatus = (id) => {
-    setUsers(prev => prev.map(u =>
-      u.id === id ? { ...u, status: u.status === 'active' ? 'suspended' : 'active' } : u
-    ));
+  const toggleStatus = async (id) => {
+    const user = users.find(u => u.id === id);
+    if (!user) return;
+    try {
+      if (user.status === 'active') {
+        await adminService.blockUser(id);
+        showSuccess('Utilisateur suspendu');
+      } else {
+        await adminService.unblockUser(id);
+        showSuccess('Utilisateur activé');
+      }
+      setUsers(prev => prev.map(u =>
+        u.id === id ? { ...u, status: u.status === 'active' ? 'suspended' : 'active' } : u
+      ));
+    } catch (err) {
+      showError(err?.response?.data?.message || 'Impossible de modifier le statut');
+    }
   };
 
   if (loading) {

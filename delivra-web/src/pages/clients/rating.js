@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { FaStar, FaArrowLeft, FaUser, FaHome, FaClipboardList, FaHeart, FaTruck, FaClock, FaCheckCircle } from 'react-icons/fa';
-import { showSuccess } from '../../components/common/ToastNotifications';
+import { showSuccess, showError } from '../../components/common/ToastNotifications';
 import 'react-loading-skeleton/dist/skeleton.css';
 import ClientLayout from '../../components/layout/ClientLayout';
+import { deliveryService } from '../../services/api';
 
 const Rating = () => {
   const navigate = useNavigate();
@@ -25,43 +26,57 @@ const Rating = () => {
   };
 
   useEffect(() => {
-    const storedOrders = localStorage.getItem('orders');
-    if (storedOrders) {
-      const allOrders = JSON.parse(storedOrders);
-      const currentOrder = allOrders.find(o => o.id === orderId);
-      if (currentOrder) {
-        setOrder(currentOrder);
-        if (currentOrder.rating) {
-          setRating(currentOrder.rating);
-          setComment(currentOrder.comment || '');
-          setSubmitted(true);
+    const loadOrder = async () => {
+      try {
+        const resp = await deliveryService.getDeliveryById(orderId);
+        const d = resp?.delivery || resp?.data?.delivery || resp?.data || resp;
+        if (d && d.id) {
+          setOrder(d);
+          if (d.rating) {
+            setRating(d.rating);
+            setComment(d.review || '');
+            setSubmitted(true);
+          }
+        } else {
+          throw new Error('not found');
         }
+      } catch {
+        const storedOrders = localStorage.getItem('orders');
+        if (storedOrders) {
+          const allOrders = JSON.parse(storedOrders);
+          const currentOrder = allOrders.find(o => String(o.id) === String(orderId));
+          if (currentOrder) {
+            setOrder(currentOrder);
+            if (currentOrder.rating) {
+              setRating(currentOrder.rating);
+              setComment(currentOrder.comment || '');
+              setSubmitted(true);
+            }
+          }
+        }
+      } finally {
+        setLoading(false);
       }
-    }
-    setTimeout(() => setLoading(false), 1000);
+    };
+    loadOrder();
   }, [orderId]);
 
   const getDriverName = () => order?.driver?.name || 'Driver';
   const getDriverPhoto = () => order?.driver?.photo || 'https://randomuser.me/api/portraits/men/1.jpg';
 
-  const handleSubmitRating = () => {
+  const handleSubmitRating = async () => {
     if (rating === 0) {
       alert('Please select a rating before submitting');
       return;
     }
 
-    const storedOrders = localStorage.getItem('orders');
-    if (storedOrders) {
-      const allOrders = JSON.parse(storedOrders);
-      const updatedOrders = allOrders.map(o => {
-        if (o.id === orderId) {
-          return { ...o, rating: rating, comment: comment, ratedAt: new Date().toISOString() };
-        }
-        return o;
-      });
-      localStorage.setItem('orders', JSON.stringify(updatedOrders));
+    try {
+      await deliveryService.updateDelivery(orderId, { rating, review: comment });
       setSubmitted(true);
       showSuccess('Thank you for your feedback!');
+    } catch (err) {
+      console.error('Failed to submit rating:', err);
+      showError('Failed to submit rating. Please try again.');
     }
   };
 

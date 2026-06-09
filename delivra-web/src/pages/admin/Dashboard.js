@@ -42,9 +42,10 @@ const AdminDashboard = () => {
       setError(null);
       setLoading(true);
       const data = await adminService.getDashboard();
-      setStats(data.stats);
-      setRecentDeliveries(data.recentActivity?.deliveries || []);
-      setRecentUsers(data.recentActivity?.users || []);
+      const payload = data?.data || data;
+      setStats(payload);
+      setRecentDeliveries(payload?.recent_orders || []);
+      setRecentUsers(payload?.recent_users || []);
     } catch {
       setError('Impossible de charger les données du tableau de bord.');
     } finally {
@@ -79,10 +80,10 @@ const AdminDashboard = () => {
   }
 
   const statCards = [
-    { lbl:'Utilisateurs',  val:stats?.totalUsers    ?? 0, icon:<FaUsers        size={22} color="#FF6B35"/>, bg:'rgba(255,107,53,0.1)', color:'#FF6B35' },
-    { lbl:'Livreurs',      val:stats?.totalDrivers   ?? 0, icon:<FaTruck        size={22} color="#22C55E"/>, bg:'rgba(34,197,94,0.1)',  color:'#22C55E' },
-    { lbl:'Commandes',     val:stats?.totalDeliveries ?? 0, icon:<FaBox          size={22} color="#3B82F6"/>, bg:'rgba(59,130,246,0.1)', color:'#3B82F6' },
-    { lbl:'Revenus (DA)',  val:(stats?.totalEarnings ?? 0).toLocaleString('fr-FR'), icon:<FaMoneyBillWave size={22} color="#8B5CF6"/>, bg:'rgba(139,92,246,0.1)', color:'#8B5CF6' },
+    { lbl:'Utilisateurs',  val:stats?.total_users     ?? 0, icon:<FaUsers        size={22} color="#FF6B35"/>, bg:'rgba(255,107,53,0.1)', color:'#FF6B35' },
+    { lbl:'Livreurs',      val:stats?.total_drivers   ?? 0, icon:<FaTruck        size={22} color="#22C55E"/>, bg:'rgba(34,197,94,0.1)',  color:'#22C55E' },
+    { lbl:'Commandes',     val:stats?.total_deliveries ?? 0, icon:<FaBox          size={22} color="#3B82F6"/>, bg:'rgba(59,130,246,0.1)', color:'#3B82F6' },
+    { lbl:'Revenus (DA)',  val:(stats?.total_revenue ?? 0).toLocaleString('fr-FR'), icon:<FaMoneyBillWave size={22} color="#8B5CF6"/>, bg:'rgba(139,92,246,0.1)', color:'#8B5CF6' },
   ];
 
   return (
@@ -170,15 +171,15 @@ const AdminDashboard = () => {
                           transition={{ delay:0.25 + idx*0.04 }}
                         >
                           <td><span className="dash-table-id">{formatId(order.id)}</span></td>
-                          <td>{order.client?.full_name || order.client_name || '—'}</td>
-                          <td>{order.driver?.full_name || order.driver_name || '—'}</td>
-                          <td><span className="dash-table-amt">{order.price ? `${order.price} DA` : '—'}</span></td>
+                          <td>{order.client?.fullName || order.client?.full_name || '—'}</td>
+                          <td>{order.driver?.fullName || order.driver?.full_name || '—'}</td>
+                          <td><span className="dash-table-amt">{order.totalPrice != null ? `${order.totalPrice} DA` : '—'}</span></td>
                           <td>
                             <span className="dash-badge" style={{ background:s.bg, color:s.text }}>
                               {s.icon}&nbsp;{order.status}
                             </span>
                           </td>
-                          <td>{formatDate(order.created_at)}</td>
+                          <td>{formatDate(order.createdAt || order.created_at)}</td>
                         </motion.tr>
                       );
                     })}
@@ -210,7 +211,8 @@ const AdminDashboard = () => {
             ) : (
               recentUsers.slice(0, 6).map((user, idx) => {
                 const rs = getRoleStyle(user.role);
-                const initial = (user.full_name || user.email || 'U').charAt(0).toUpperCase();
+                const displayName = user.fullName || user.full_name || user.email || 'U';
+                const initial = displayName.charAt(0).toUpperCase();
                 return (
                   <motion.div
                     key={user.id}
@@ -221,7 +223,7 @@ const AdminDashboard = () => {
                   >
                     <div className="dash-avatar dash-avatar-sm">{initial}</div>
                     <div className="dash-user-info">
-                      <p className="dash-avatar-name">{user.full_name}</p>
+                      <p className="dash-avatar-name">{displayName}</p>
                       <p className="dash-avatar-email">{user.email}</p>
                     </div>
                     <span

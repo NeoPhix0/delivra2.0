@@ -185,43 +185,34 @@ const CreateDelivery = () => {
         }
       }
 
-      // Get category ID from category name (for demo, use first available category)
-      const categories = await categoryService.getAllCategories();
-      const selectedCategory = categories.categories.find(cat => 
-        cat.name.toLowerCase() === formData.category.toLowerCase()
+      const catResponse = await categoryService.getAllCategories();
+      const catList = catResponse?.data?.categories
+        || catResponse?.categories
+        || (Array.isArray(catResponse?.data) ? catResponse.data : null)
+        || (Array.isArray(catResponse) ? catResponse : []);
+
+      const selectedCategory = catList.find(cat =>
+        cat.name?.toLowerCase() === formData.category.toLowerCase()
       );
-      
-      if (!selectedCategory) {
-        showError('Please select a valid category');
-        return;
-      }
 
       const deliveryData = {
-        category_id: selectedCategory.id,
-        pickup_address: formData.pickupAddress,
-        pickup_contact_name: 'Customer',
-        pickup_contact_phone: formData.pickupPhone || '+213555000000',
-        delivery_address: formData.deliveryAddress,
-        delivery_contact_name: 'Recipient',
-        delivery_contact_phone: formData.deliveryPhone || '+213555111111',
-        description: formData.description,
-        weight: parseFloat(formData.weight) || 1.0,
-        total_price: suggestedPrice,
-        priority: 'standard',
-        package_type: 'other'
+        pickupAddress: formData.pickupAddress,
+        deliveryAddress: formData.deliveryAddress,
+        notes: formData.description || undefined,
+        weight: formData.weight ? parseFloat(formData.weight) : undefined,
+        totalPrice: suggestedPrice,
       };
 
-      if (imageUrl) {
-        deliveryData.image_url = imageUrl;
-      }
+      if (selectedCategory?.id) deliveryData.categoryId = Number(selectedCategory.id);
 
       const response = await deliveryService.createDelivery(deliveryData);
-      
+
       showSuccess('Delivery request created! Finding drivers...');
-      
-      localStorage.setItem('currentDeliveryId', response.delivery.id);
-      
-      setTimeout(() => navigate(`/client/tracking/${response.delivery.id}`), 1500);
+
+      const deliveryId = response?.delivery?.id || response?.data?.delivery?.id || response?.id;
+      localStorage.setItem('currentDeliveryId', deliveryId);
+
+      setTimeout(() => navigate(`/client/tracking/${deliveryId}`), 1500);
       
     } catch (error) {
       console.error('Create delivery error:', error);

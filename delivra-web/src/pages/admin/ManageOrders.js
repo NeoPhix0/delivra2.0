@@ -26,22 +26,37 @@ const ManageOrders = () => {
     { value: 'cancelled', label: 'Cancelled', color: '#EF4444', icon: '❌', bg: '#FEE2E2' }
   ];
 
+  const normalizeStatus = (s) => {
+    const map = { PENDING: 'pending', ASSIGNED: 'accepted', PICKED_UP: 'onTheWay', IN_TRANSIT: 'onTheWay', DELIVERED: 'delivered', CANCELLED: 'cancelled' };
+    return map[s] || s?.toLowerCase() || 'pending';
+  };
+
+  const toBackendStatus = (s) => {
+    const map = { pending: 'PENDING', accepted: 'ASSIGNED', onTheWay: 'IN_TRANSIT', delivered: 'DELIVERED', cancelled: 'CANCELLED' };
+    return map[s] || s?.toUpperCase();
+  };
+
   const loadOrders = async () => {
     try {
       setLoading(true);
       const response = await adminService.getOrders({ limit: 100 });
-      const mapped = (response.deliveries || []).map((d) => ({
+      const list = response?.data?.orders || response?.orders || response?.data || [];
+      const mapped = (Array.isArray(list) ? list : []).map((d) => ({
         id: d.id,
-        deliveryRequest: { category: d.category_name || 'other', pickupAddress: d.pickup_address, deliveryAddress: d.delivery_address },
-        driver: { name: d.driver_name || 'Unassigned' },
-        clientName: d.client_name,
-        totalPrice: d.total_price,
-        status: d.status,
-        date: d.created_at,
+        deliveryRequest: {
+          category: d.category?.name || d.category_name || 'other',
+          pickupAddress: d.pickupAddress || d.pickup_address || '',
+          deliveryAddress: d.deliveryAddress || d.delivery_address || '',
+        },
+        driver: { name: d.driver?.fullName || d.driver?.full_name || d.driver_name || 'Unassigned' },
+        clientName: d.client?.fullName || d.client?.full_name || d.client_name || '—',
+        totalPrice: d.totalPrice ?? d.total_price,
+        status: normalizeStatus(d.status),
+        date: d.createdAt || d.created_at,
       }));
       setOrders(mapped);
     } catch (err) {
-      showError(err.response?.data?.message || 'Failed to load orders');
+      showError(err?.response?.data?.message || 'Failed to load orders');
     } finally { setLoading(false); }
   };
 
@@ -49,7 +64,7 @@ const ManageOrders = () => {
 
   const getFilteredOrders = () => {
     let filtered = orders;
-    if (searchTerm) filtered = filtered.filter(order => order.id.toLowerCase().includes(searchTerm.toLowerCase()) || order.driver?.name?.toLowerCase().includes(searchTerm.toLowerCase()) || order.deliveryRequest?.pickupAddress?.toLowerCase().includes(searchTerm.toLowerCase()));
+    if (searchTerm) filtered = filtered.filter(order => String(order.id).toLowerCase().includes(searchTerm.toLowerCase()) || order.driver?.name?.toLowerCase().includes(searchTerm.toLowerCase()) || order.deliveryRequest?.pickupAddress?.toLowerCase().includes(searchTerm.toLowerCase()));
     if (filterStatus !== 'all') filtered = filtered.filter(order => order.status === filterStatus);
     return filtered;
   };
@@ -59,7 +74,7 @@ const ManageOrders = () => {
   const getStatusInfo = (status) => { const statusMap = { pending: { label: 'Pending', color: '#F59E0B', icon: '⏳', bg: '#FEF3C7' }, accepted: { label: 'Accepted', color: '#3B82F6', icon: '✅', bg: '#DBEAFE' }, onTheWay: { label: 'On the Way', color: '#FF6B35', icon: '🚗', bg: '#FFEDD5' }, delivered: { label: 'Delivered', color: '#22C55E', icon: '🎉', bg: '#D1FAE5' }, cancelled: { label: 'Cancelled', color: '#EF4444', icon: '❌', bg: '#FEE2E2' } }; return statusMap[status] || { label: status, color: '#666', icon: '📦', bg: '#F3F4F6' }; };
   const formatDate = (dateString) => { const date = new Date(dateString); return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
   const handleChangeStatus = (order) => { setSelectedOrder(order); setNewStatus(order.status); setShowStatusModal(true); };
-  const handleUpdateStatus = async () => { try { await adminService.updateOrderStatus(selectedOrder.id, newStatus); setShowStatusModal(false); showSuccess(`Order status updated to ${getStatusInfo(newStatus).label}`); loadOrders(); } catch (err) { showError(err.response?.data?.message || 'Failed to update order status'); } };
+  const handleUpdateStatus = async () => { try { await adminService.updateOrderStatus(selectedOrder.id, toBackendStatus(newStatus)); setShowStatusModal(false); showSuccess(`Order status updated to ${getStatusInfo(newStatus).label}`); loadOrders(); } catch (err) { showError(err?.response?.data?.message || 'Failed to update order status'); } };
 
   const filteredOrders = getFilteredOrders();
   const stats = { total: orders.length, pending: orders.filter(o => o.status === 'pending').length, accepted: orders.filter(o => o.status === 'accepted').length, onTheWay: orders.filter(o => o.status === 'on_the_way' || o.status === 'onTheWay').length, delivered: orders.filter(o => o.status === 'delivered').length, cancelled: orders.filter(o => o.status === 'cancelled').length };

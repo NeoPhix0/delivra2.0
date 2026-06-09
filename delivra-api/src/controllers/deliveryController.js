@@ -8,6 +8,7 @@ const {
   createDelivery,
   getAllDeliveries,
   getDeliveryById,
+  updateDelivery,
   updateDeliveryStatus,
   assignDriverToDelivery,
   cancelDelivery,
@@ -23,17 +24,24 @@ const {
  */
 const createDeliveryHandler = async (req, res) => {
   try {
-    const { pickupAddress, deliveryAddress, pickupLat, pickupLng, deliveryLat, deliveryLng, notes } = req.body;
+    const {
+      pickupAddress, deliveryAddress,
+      pickupLat, pickupLng, deliveryLat, deliveryLng,
+      notes, categoryId, weight, totalPrice,
+    } = req.body;
 
     const delivery = await createDelivery(
       {
         pickupAddress: pickupAddress.trim(),
         deliveryAddress: deliveryAddress.trim(),
-        pickupLat,
-        pickupLng,
-        deliveryLat,
-        deliveryLng,
+        pickupLat: pickupLat ?? null,
+        pickupLng: pickupLng ?? null,
+        deliveryLat: deliveryLat ?? null,
+        deliveryLng: deliveryLng ?? null,
         notes: notes ? notes.trim() : null,
+        categoryId: categoryId ? Number(categoryId) : undefined,
+        weight: weight != null ? Number(weight) : undefined,
+        totalPrice: totalPrice != null ? Number(totalPrice) : undefined,
       },
       req.user.userId
     );
@@ -47,6 +55,47 @@ const createDeliveryHandler = async (req, res) => {
     res.status(500).json({
       message: 'Erreur interne du serveur',
     });
+  }
+};
+
+/**
+ * Mettre à jour les champs d'une livraison (rating, review, etc.)
+ * @route   PUT /deliveries/:id
+ * @access  Private
+ */
+const updateDeliveryHandler = async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) return res.status(400).json({ message: 'ID invalide' });
+
+    const delivery = await getDeliveryById(id);
+
+    if (req.user.role === 'CLIENT' && delivery.clientId !== req.user.userId) {
+      return res.status(403).json({ message: 'Accès non autorisé' });
+    }
+
+    const allowed = {};
+    const { rating, review, totalPrice, categoryId, notes } = req.body;
+
+    if (req.user.role === 'CLIENT') {
+      if (rating != null)  allowed.rating = Number(rating);
+      if (review != null)  allowed.review = String(review);
+    } else {
+      if (rating != null)     allowed.rating     = Number(rating);
+      if (review != null)     allowed.review     = String(review);
+      if (totalPrice != null) allowed.totalPrice = Number(totalPrice);
+      if (categoryId != null) allowed.categoryId = Number(categoryId);
+      if (notes != null)      allowed.notes      = String(notes);
+    }
+
+    const updated = await updateDelivery(id, allowed);
+    res.status(200).json({ message: 'Livraison mise à jour', delivery: updated });
+  } catch (error) {
+    if (error.message === 'Livraison non trouvée') {
+      return res.status(404).json({ message: 'Livraison non trouvée' });
+    }
+    console.error('[updateDeliveryHandler]', error);
+    res.status(500).json({ message: 'Erreur lors de la mise à jour de la livraison' });
   }
 };
 
@@ -337,6 +386,7 @@ module.exports = {
   createDeliveryHandler,
   getAllDeliveriesHandler,
   getDeliveryByIdHandler,
+  updateDeliveryHandler,
   updateDeliveryStatusHandler,
   cancelDeliveryHandler,
   assignDriverHandler,

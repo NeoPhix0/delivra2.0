@@ -36,19 +36,18 @@ const MyOrders = () => {
   const fetchOrders = async () => {
     try {
       const response = await deliveryService.getDeliveryHistory();
-      console.log('Orders response:', response);
       
-      const deliveriesList = response.deliveries || response || [];
+      const deliveriesList = response?.deliveries || response?.data?.deliveries || response?.data || [];
       
-      const formattedOrders = deliveriesList.map(delivery => ({
+      const formattedOrders = (Array.isArray(deliveriesList) ? deliveriesList : []).map(delivery => ({
         id: delivery.id,
-        category: delivery.category || 'other',
+        category: delivery.category?.name || delivery.category || 'other',
         status: formatStatus(delivery.status),
-        pickupAddress: delivery.pickup_address,
-        deliveryAddress: delivery.delivery_address,
-        price: delivery.total_price || delivery.price || 0,
-        createdAt: delivery.created_at,
-        driver: delivery.driver_name || delivery.driver?.full_name || 'Not assigned',
+        pickupAddress: delivery.pickupAddress || delivery.pickup_address || '',
+        deliveryAddress: delivery.deliveryAddress || delivery.delivery_address || '',
+        price: delivery.totalPrice ?? delivery.total_price ?? delivery.price ?? 0,
+        date: delivery.createdAt || delivery.created_at,
+        driverName: delivery.driver?.fullName || delivery.driver?.full_name || delivery.driver_name || 'Not assigned',
         rating: delivery.rating || 0
       }));
       
@@ -67,14 +66,20 @@ const MyOrders = () => {
 
   const formatStatus = (status) => {
     const statusMap = {
-      'pending': 'pending',
-      'accepted': 'accepted',
+      'PENDING':   'pending',
+      'ASSIGNED':  'accepted',
+      'PICKED_UP': 'onTheWay',
+      'IN_TRANSIT':'onTheWay',
+      'DELIVERED': 'delivered',
+      'CANCELLED': 'cancelled',
+      'pending':   'pending',
+      'accepted':  'accepted',
       'picked_up': 'onTheWay',
-      'on_the_way': 'onTheWay',
+      'on_the_way':'onTheWay',
       'delivered': 'delivered',
       'cancelled': 'cancelled'
     };
-    return statusMap[status] || status;
+    return statusMap[status] || 'pending';
   };
 
   const handleCancelOrder = async (orderId, e) => {
@@ -247,18 +252,18 @@ const MyOrders = () => {
                     <div style={styles.orderLeft}>
                       <div style={styles.orderIcon}>
                         <img 
-                          src={getCategoryImage(order.deliveryRequest?.category)} 
-                          alt={getCategoryName(order.deliveryRequest?.category)}
+                          src={getCategoryImage(order.category)} 
+                          alt={getCategoryName(order.category)}
                           style={styles.categoryImage}
                         />
                       </div>
                       <div style={styles.orderInfo}>
-                        <div style={styles.orderCategory}>{getCategoryName(order.deliveryRequest?.category)}</div>
-                        <div style={styles.orderDriver}><FaTruck size={12} color="#666" /> {order.driver?.name || 'Pending'}</div>
+                        <div style={styles.orderCategory}>{getCategoryName(order.category)}</div>
+                        <div style={styles.orderDriver}><FaTruck size={12} color="#666" /> {order.driverName || 'Pending'}</div>
                         <div style={styles.orderDate}><FaCalendarAlt size={10} color="#999" /> {formatDate(order.date)}</div>
                       </div>
                     </div>
-                    <div style={styles.orderPrice}>{order.totalPrice} DA</div>
+                    <div style={styles.orderPrice}>{order.price} DA</div>
                   </div>
                   
                   <div style={styles.orderFooter}>

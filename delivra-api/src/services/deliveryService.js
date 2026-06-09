@@ -14,30 +14,33 @@ const { prisma } = require('../config/prisma');
  */
 const createDelivery = async (deliveryData, userId) => {
   try {
-    // Génération d'un numéro de suivi unique avec crypto natif
     const trackingNumber = `DLV-${randomUUID().replace(/-/g, '').substring(0, 12).toUpperCase()}`;
 
+    const data = {
+      trackingNumber,
+      pickupAddress: deliveryData.pickupAddress,
+      deliveryAddress: deliveryData.deliveryAddress,
+      pickupLat: deliveryData.pickupLat ?? null,
+      pickupLng: deliveryData.pickupLng ?? null,
+      deliveryLat: deliveryData.deliveryLat ?? null,
+      deliveryLng: deliveryData.deliveryLng ?? null,
+      notes: deliveryData.notes ?? null,
+      clientId: userId,
+      status: 'PENDING',
+    };
+
+    if (deliveryData.categoryId) data.categoryId = deliveryData.categoryId;
+    if (deliveryData.weight != null) data.weight = deliveryData.weight;
+    if (deliveryData.totalPrice != null) data.totalPrice = deliveryData.totalPrice;
+
     const delivery = await prisma.delivery.create({
-      data: {
-        trackingNumber,
-        pickupAddress: deliveryData.pickupAddress,
-        deliveryAddress: deliveryData.deliveryAddress,
-        pickupLat: deliveryData.pickupLat,
-        pickupLng: deliveryData.pickupLng,
-        deliveryLat: deliveryData.deliveryLat,
-        deliveryLng: deliveryData.deliveryLng,
-        notes: deliveryData.notes,
-        clientId: userId,
-        status: 'PENDING',
-      },
+      data,
       include: {
         client: {
-          select: {
-            id: true,
-            email: true,
-            fullName: true,
-            phone: true,
-          },
+          select: { id: true, email: true, fullName: true, phone: true },
+        },
+        category: {
+          select: { id: true, name: true, displayName: true, icon: true, color: true },
         },
       },
     });
@@ -45,7 +48,7 @@ const createDelivery = async (deliveryData, userId) => {
     return delivery;
   } catch (error) {
     console.error('Erreur lors de la création de la livraison:', error);
-    throw new Error('Erreur lors de la création de la livraison');
+    throw error;
   }
 };
 
@@ -435,10 +438,39 @@ const getDeliveryHistory = async (clientId, page = 1, limit = 20) => {
   return { deliveries, total, page, limit: safeLimit, totalPages: Math.ceil(total / safeLimit) };
 };
 
+/**
+ * Mettre à jour les champs d'une livraison (rating, review, totalPrice, etc.)
+ * @param {number} deliveryId
+ * @param {Object} updateData
+ */
+const updateDelivery = async (deliveryId, updateData) => {
+  const existing = await prisma.delivery.findUnique({ where: { id: deliveryId } });
+  if (!existing) throw new Error('Livraison non trouvée');
+
+  const allowed = {};
+  if (updateData.rating != null)     allowed.rating     = Number(updateData.rating);
+  if (updateData.review != null)     allowed.review     = String(updateData.review);
+  if (updateData.totalPrice != null) allowed.totalPrice = Number(updateData.totalPrice);
+  if (updateData.categoryId != null) allowed.categoryId = Number(updateData.categoryId);
+  if (updateData.notes != null)      allowed.notes      = String(updateData.notes);
+
+  const updated = await prisma.delivery.update({
+    where: { id: deliveryId },
+    data: allowed,
+    include: {
+      client:   { select: { id: true, email: true, fullName: true } },
+      driver:   { select: { id: true, email: true, fullName: true } },
+      category: { select: { id: true, name: true, displayName: true } },
+    },
+  });
+  return updated;
+};
+
 module.exports = {
   createDelivery,
   getAllDeliveries,
   getDeliveryById,
+  updateDelivery,
   updateDeliveryStatus,
   assignDriverToDelivery,
   cancelDelivery,

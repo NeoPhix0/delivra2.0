@@ -9,6 +9,7 @@ const {
   createDeliveryHandler,
   getAllDeliveriesHandler,
   getDeliveryByIdHandler,
+  updateDeliveryHandler,
   updateDeliveryStatusHandler,
   cancelDeliveryHandler,
   assignDriverHandler,
@@ -49,6 +50,13 @@ router.get('/history', authenticate, authorize('CLIENT'), getDeliveryHistoryHand
  * @access  Private
  */
 router.get('/:id', authenticate, getDeliveryByIdHandler);
+
+/**
+ * @route   PUT /deliveries/:id
+ * @desc    Mettre à jour les champs d'une livraison (rating, review, totalPrice…)
+ * @access  Private
+ */
+router.put('/:id', authenticate, updateDeliveryHandler);
 
 /**
  * @route   PATCH /deliveries/:id/status

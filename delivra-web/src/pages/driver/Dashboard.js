@@ -29,9 +29,10 @@ const DriverDashboard = () => {
         statsService.getDriverStats(),
         driverService.getAvailableDeliveries().catch(() => ({ deliveries: [] })),
       ]);
-      setStats(statsData);
-      setIsOnline(statsData?.isOnline ?? false);
-      const list = deliveriesData?.deliveries || deliveriesData || [];
+      const statsPayload = statsData?.data || statsData;
+      setStats(statsPayload);
+      setIsOnline(statsPayload?.is_online ?? false);
+      const list = deliveriesData?.data || deliveriesData?.deliveries || deliveriesData || [];
       setAvailableDeliveries(Array.isArray(list) ? list : []);
       try {
         const unread = await notificationService.getUnreadCount(userId);
@@ -50,7 +51,7 @@ const DriverDashboard = () => {
     const interval = setInterval(async () => {
       try {
         const data = await driverService.getAvailableDeliveries();
-        const list = data?.deliveries || data || [];
+        const list = data?.data || data?.deliveries || data || [];
         setAvailableDeliveries(Array.isArray(list) ? list : []);
       } catch (_) {}
     }, 30000);
@@ -91,10 +92,10 @@ const DriverDashboard = () => {
     }
   };
 
-  const todayEarnings  = stats?.earnings?.today_earnings  ?? 0;
-  const completedTotal = stats?.completedDeliveries        ?? 0;
-  const avgRating      = stats?.averageRating              ?? 0;
-  const activeCount    = stats?.activeDeliveries           ?? 0;
+  const todayEarnings  = stats?.earnings?.today_earnings   ?? 0;
+  const completedTotal = stats?.completed_deliveries        ?? 0;
+  const avgRating      = stats?.average_rating              ?? 0;
+  const activeCount    = stats?.active_deliveries           ?? 0;
 
   if (loading) {
     return (
@@ -266,11 +267,11 @@ const DriverDashboard = () => {
                 <div className="dash-req-icon">📦</div>
                 <div className="dash-req-info">
                   <p className="dash-req-title">
-                    Livraison {`#${req.id?.slice(0,6).toUpperCase()}`}
+                    Livraison #{req.trackingNumber ? req.trackingNumber.slice(-6) : String(req.id)}
                   </p>
                   <p className="dash-req-addr">
                     <FaMapMarkerAlt size={10} />
-                    {req.pickup_address || 'Départ'} → {req.delivery_address || 'Arrivée'}
+                    {req.pickupAddress || req.pickup_address || 'Départ'} → {req.deliveryAddress || req.delivery_address || 'Arrivée'}
                   </p>
                   <p className="dash-req-meta">
                     {req.distance ? `${req.distance} km` : ''}

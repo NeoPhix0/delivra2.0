@@ -26,6 +26,9 @@ const createAdminService = (api) => ({
   async getSystemStats() {
     return await api.get('/admin/system-stats');
   },
+  async assignDriver(deliveryId, driverId) {
+    return await api.patch(`/deliveries/${deliveryId}/assign`, { driverId });
+  },
 });
 
 module.exports = { createAdminService };

@@ -45,7 +45,9 @@ export const deliveryService = {
   getAvailableDrivers:(params)   => deliveryApi.getAvailableDrivers(params),
   getDriverById:      (id)       => deliveryApi.getDriverById(id),
   getDriverProfile:   (id)       => deliveryApi.getDriverById(id),
-  assignDriver: () => Promise.resolve({}),
+  assignDriver: (deliveryId, driverId) => adminApi.assignDriver
+    ? adminApi.assignDriver(deliveryId, driverId)
+    : Promise.resolve({}),
   uploadDeliveryImage: () => Promise.resolve({ url: null }),
 };
 
@@ -164,19 +166,22 @@ export const geolocationService = {
 // Admin Service
 // ---------------------------------------------------------------------------
 export const adminService = {
-  getDashboard:       ()          => adminApi.getDashboard(),
-  getUsers:           (params)    => adminApi.getUsers(params),
-  blockUser:          (id)        => adminApi.blockUser(id),
-  unblockUser:        (id)        => adminApi.unblockUser(id),
-  deleteUser:         (id)        => adminApi.deleteUser(id),
-  getOrders:          (params)    => adminApi.getOrders
-                                       ? adminApi.getOrders(params)
-                                       : Promise.resolve([]),
-  updateOrderStatus:  (id, s)     => adminApi.updateOrderStatus
-                                       ? adminApi.updateOrderStatus(id, s)
-                                       : Promise.resolve({}),
-  getTransactions:    (params)    => adminApi.getTransactions(params),
-  getSystemStats:     ()          => adminApi.getSystemStats(),
+  getDashboard:       ()                       => adminApi.getDashboard(),
+  getUsers:           (params)                 => adminApi.getUsers(params),
+  blockUser:          (id)                     => adminApi.blockUser(id),
+  unblockUser:        (id)                     => adminApi.unblockUser(id),
+  deleteUser:         (id)                     => adminApi.deleteUser(id),
+  getOrders:          (params)                 => adminApi.getOrders
+                                                    ? adminApi.getOrders(params)
+                                                    : Promise.resolve([]),
+  updateOrderStatus:  (id, s)                  => adminApi.updateOrderStatus
+                                                    ? adminApi.updateOrderStatus(id, s)
+                                                    : Promise.resolve({}),
+  assignDriver:       (deliveryId, driverId)   => adminApi.assignDriver
+                                                    ? adminApi.assignDriver(deliveryId, driverId)
+                                                    : Promise.resolve({}),
+  getTransactions:    (params)                 => adminApi.getTransactions(params),
+  getSystemStats:     ()                       => adminApi.getSystemStats(),
 };
 
 // ---------------------------------------------------------------------------
