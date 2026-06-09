@@ -1,5 +1,11 @@
-const _axiosLib = require('axios');
-const axios = _axiosLib.default || _axiosLib;
+let axios;
+try {
+  const _axiosLib = require('axios/dist/node/axios.cjs');
+  axios = _axiosLib.default || _axiosLib;
+} catch (_e) {
+  const _axiosLib = require('axios');
+  axios = _axiosLib.default || _axiosLib;
+}
 
 const createApiInstance = (baseURL, storageAdapter) => {
   const instance = axios.create({

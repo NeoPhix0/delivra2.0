@@ -28,9 +28,10 @@ const apiHelpers = require('./utils/apiHelpers');
  * Utilisation :
  * const delivraApi = createDelivraApi(baseURL, storageAdapter, onUnauthorized);
  */
-const createDelivraApi = (baseURL, storageAdapter, onUnauthorized) => {
-  // Créer l'instance API de base
-  const api = createApiInstance(baseURL, storageAdapter);
+const createDelivraApi = (baseURL, storageAdapter, onUnauthorized, prebuiltAxiosInstance) => {
+  // Use a pre-built axios instance if provided (e.g. from browser context to avoid CJS/ESM issues)
+  // otherwise create one internally
+  const api = prebuiltAxiosInstance || createApiInstance(baseURL, storageAdapter);
 
   // Ajouter le callback non autorisé
   if (onUnauthorized) {
