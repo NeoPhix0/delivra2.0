@@ -443,16 +443,28 @@ const getDeliveryHistory = async (clientId, page = 1, limit = 20) => {
  * @param {number} deliveryId
  * @param {Object} updateData
  */
+const VALID_UPDATE_STATUSES = ['PENDING', 'ACCEPTED', 'PICKED_UP', 'ON_THE_WAY', 'DELIVERED', 'CANCELLED'];
+
 const updateDelivery = async (deliveryId, updateData) => {
   const existing = await prisma.delivery.findUnique({ where: { id: deliveryId } });
   if (!existing) throw new Error('Livraison non trouvée');
 
   const allowed = {};
-  if (updateData.rating != null)     allowed.rating     = Number(updateData.rating);
-  if (updateData.review != null)     allowed.review     = String(updateData.review);
+  if (updateData.rating != null) {
+    const r = Number(updateData.rating);
+    if (r < 1 || r > 5 || !Number.isInteger(r)) throw new Error('Note invalide (1-5)');
+    allowed.rating = r;
+  }
+  if (updateData.review != null)     allowed.review     = String(updateData.review).substring(0, 1000);
   if (updateData.totalPrice != null) allowed.totalPrice = Number(updateData.totalPrice);
   if (updateData.categoryId != null) allowed.categoryId = Number(updateData.categoryId);
   if (updateData.notes != null)      allowed.notes      = String(updateData.notes);
+  if (updateData.status != null) {
+    if (!VALID_UPDATE_STATUSES.includes(updateData.status)) {
+      throw new Error('Statut invalide');
+    }
+    allowed.status = updateData.status;
+  }
 
   const updated = await prisma.delivery.update({
     where: { id: deliveryId },

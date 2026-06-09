@@ -114,6 +114,12 @@ const updateDeliveryHandler = async (req, res) => {
     if (error.message === 'Livraison non trouvée') {
       return res.status(404).json({ message: 'Livraison non trouvée' });
     }
+    if (error.message === 'Statut invalide') {
+      return res.status(400).json({ message: 'Statut invalide' });
+    }
+    if (error.message === 'Note invalide (1-5)') {
+      return res.status(400).json({ message: 'La note doit être un entier entre 1 et 5' });
+    }
     console.error('[updateDeliveryHandler]', error);
     res.status(500).json({ message: 'Erreur lors de la mise à jour de la livraison' });
   }
